@@ -9,19 +9,6 @@ Set:
 It never sends mail, never saves a draft, never invites anyone and never moves or marks a message.
 Requests go through the connector's own guarded road (the real network, Infomaniak's two hosts only).
 Skipped when not configured.
-
-Still to prove by hand on the test account before kSuite goes LIVE (nothing here can, without sending):
-- the token form's words: identifiers (user_info, workspace:mail, workspace:calendar) or display names,
-  in EN, FR and DE, and the product/application choice before them (DESIGN.md, step 2); step 2 of the
-  connect window names the accesses exactly as the form shows them;
-- the word for "token" in Infomaniak's own French and German pages (FR "token" or "jeton", DE "Token"):
-  the connect window's FR/DE words (step 2, the box label, "Collez-le") use the same one;
-- "Open Infomaniak" (adapter.TOKEN_PAGE) lands on the token page after sign-in, and that address is
-  stable (no session or account number in it); if it is not, link to Infomaniak's own help page instead;
-- the send answer: Infomaniak's reply to the send PUT is the usual envelope (otherwise every send is
-  reported "may or may not have been sent");
-- an invitation to one new person on an event that already has attendees: who gets an e-mail;
-- the order of a thread's messages in a listing (first_message_id is messages[0]: the oldest?).
 """
 
 from __future__ import annotations

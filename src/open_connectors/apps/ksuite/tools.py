@@ -158,7 +158,7 @@ IdempotencyKey = Annotated[
         min_length=1,
         max_length=128,
         pattern=r"^[A-Za-z0-9._:-]+$",
-        json_schema_extra={"x-ebot-bookkeeping": "idempotency"},
+        json_schema_extra={"x-bookkeeping": "idempotency"},
         description=(
             "Optional caller-chosen key (1-128 characters: A-Z a-z 0-9 . _ : -). "
             "Repeating the call with the same key and arguments returns the recorded "
@@ -822,7 +822,7 @@ INLINE_IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/w
 _WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 _SHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 _SLIDES = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-# Each reader, and the (name, type) that makes the Hub's extractor choose exactly that reader.
+# Each reader, and the (name, type) that makes the document reader choose exactly that reader.
 _READERS = {
     "text": ("attachment.txt", "text/plain"), "pdf": ("attachment.pdf", "application/pdf"),
     "docx": ("attachment.docx", _WORD), "xlsx": ("attachment.xlsx", _SHEET), "pptx": ("attachment.pptx", _SLIDES),
@@ -836,7 +836,7 @@ class _TooBig(Exception):
 
 
 def reader_for(name: str, kind: str) -> str | None:
-    """Which reader an attachment goes to, by its name and type (the order the Hub's extractor uses)."""
+    """Which reader an attachment goes to, by its name and type (the order the document reader uses)."""
     from open_connectors.documents import TEXT_EXTENSIONS
     extension = "." + re.sub(r"[^a-z0-9]", "", name.rsplit(".", 1)[-1].lower())[:10] if "." in name else ""
     if kind.startswith("text/") or extension in TEXT_EXTENSIONS or kind in {
@@ -932,7 +932,7 @@ async def _attachment(params: AttachmentRef) -> str | list[Any]:
     if reader is None:
         raise ValueError("Unsupported document format")
     check_package(answer.body, reader)
-    # The document reader the Hub uses, in memory; the name and type only pick the reader chosen above.
+    # The document reader, in memory; the name and type only pick the reader chosen above.
     from open_connectors.documents import _extract_document
     result = _extract_document(answer.body, *_READERS[reader], params.max_chars, params.start_char)
     result.pop("path", None)

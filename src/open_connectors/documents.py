@@ -1,4 +1,4 @@
-"""In-memory document readers (copied from Hub tools for the kSuite split)."""
+"""In-memory document readers for mail attachments."""
 from __future__ import annotations
 
 import mimetypes
@@ -15,7 +15,7 @@ def _clean_path(path: str) -> str:
 
 
 
-# --- Document extraction, in memory (logic carried over) ----------------------
+# --- Document extraction, in memory ----------------------
 
 
 def _normalize_text(text: str) -> str:

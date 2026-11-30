@@ -1,7 +1,7 @@
 """kSuite's part of the sign-in: no address step, one pasted API token.
 
 kSuite works by account on Infomaniak's own hosts, so there is no server to pick (``NO_ADDRESS``):
-the sign-in opens at the token step. The pasted token is checked before anything is kept, with three
+the sign-in opens at the token page. The pasted token is checked before anything is kept, with three
 read-only requests, one per part the connector uses:
 
 * ``GET https://api.infomaniak.com/2/profile``            who it belongs to (scope ``user_info``);
@@ -9,7 +9,8 @@ read-only requests, one per part the connector uses:
 * ``GET https://api.infomaniak.com/1/calendar/pim/calendar`` the calendars (``workspace:calendar``).
 
 Infomaniak answers a refused token and a missing scope alike (401 ``not_authorized``): all three
-refused means the token is refused; some refused names exactly the missing parts.
+refused means the token is refused. A token that opens only some parts connects with those parts:
+the tools of a part it does not open are hidden and refused.
 
 The person's own mailbox is pinned by its id at this moment: the mailbox with the profile's address,
 else the only one, else the one marked primary. Every mail request is built from that pinned id; no

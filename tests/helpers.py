@@ -1,4 +1,4 @@
-"""Shared test helpers (small utilities; no Hub package dependency)."""
+"""Shared test helpers."""
 from __future__ import annotations
 
 import base64

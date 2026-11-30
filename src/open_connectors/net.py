@@ -61,8 +61,8 @@ class Origin:
 def normalize_address(raw: str, strip_suffixes: tuple[str, ...] = (), root_only: bool = False) -> Origin:
     """Turn what a person typed into a checked :class:`Origin` (no network).
 
-    ``erp.example.com`` becomes ``https://erp.example.com``. A trailing path that
-    the person copied from the app's own pages (``strip_suffixes``, e.g. ``/odoo``)
+    ``app.example.com`` becomes ``https://app.example.com``. A trailing path that
+    the person copied from the app's own pages (``strip_suffixes``)
     is removed. ``root_only`` (an app used at the host root): path, query and
     fragment of a pasted page address are dropped, only the host is kept.
     """

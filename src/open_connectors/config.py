@@ -1,11 +1,8 @@
 """Settings. Everything about a particular operator lives here, never in code.
 
-One process serves one app on its own public host, e.g. ``https://odoo.<domain>``:
-the connector address is ``<public_url>/mcp`` (the person types their server on
-the sign-in page) or ``<public_url>/<their-server-host>/mcp`` (server already
-named, so one assistant can hold two servers of the same app). An app that
-works by account, with no server to pick (kSuite), has ``<public_url>/mcp`` only.
-The sign-in server's issuer is ``public_url`` itself.
+One process serves one app on its own public host, e.g. ``https://ksuite.<domain>``:
+the connector address is ``<public_url>/mcp``. kSuite works by account, so there is
+no server to pick. The sign-in server's issuer is ``public_url`` itself.
 
 The file is TOML (see ``config.example.toml``). Nothing in it is secret, and
 the connector has no master key at all (see ``store.py``).
@@ -37,7 +34,7 @@ class Settings:
     public_url: str
     state_dir: Path
     source_url: str
-    app: str = "odoo"
+    app: str = "ksuite"
     other_assistants: bool = True
     maker_label: str = "open source"          # shown under the name, e.g. "by <maker> · open source"
     brand_dir: Path | None = None             # operator's look: stylesheets, logo, fonts (served at /brand/)
@@ -47,8 +44,8 @@ class Settings:
     assistants: tuple[Assistant, ...] = ()
     denied_hosts: frozenset[str] = field(default_factory=frozenset)
     allowed_servers: frozenset[str] = field(default_factory=frozenset)   # empty = any public server
-    allowed_mail_domains: frozenset[str] = field(default_factory=frozenset)   # kSuite: empty = any mailbox
-    send_recipient_domains: frozenset[str] = field(default_factory=frozenset)  # kSuite: empty = no mail leaves
+    allowed_mail_domains: frozenset[str] = field(default_factory=frozenset)   # empty = any mailbox
+    send_recipient_domains: frozenset[str] = field(default_factory=frozenset)  # empty = no mail leaves
 
     def server_allowed(self, host: str) -> bool:
         return not self.allowed_servers or host.lower() in self.allowed_servers
@@ -111,7 +108,7 @@ def _mail_domain(value: str, setting: str = "allowed_mail_domains") -> str:
 
 
 def _recipient_domains(values: object) -> frozenset[str]:
-    """kSuite's send_recipient_domains: at most 20 exact mail domains (no wildcard, no subdomain match)."""
+    """The setting send_recipient_domains: at most 20 exact mail domains (no wildcard, no subdomain match)."""
     if not isinstance(values, list):
         raise ValueError("send_recipient_domains must be a list of mail domains")
     domains = frozenset(_mail_domain(str(d), "send_recipient_domains") for d in values)
@@ -141,12 +138,8 @@ def load(path: str | os.PathLike[str] | None = None) -> Settings:
     app = str(raw.get("app", "ksuite"))
     if app != "ksuite":
         raise ValueError(f"this repository is open-mcp-ksuite; app must be 'ksuite', got {app!r}")
-    if app == "ksuite" and raw.get("allowed_servers"):
+    if raw.get("allowed_servers"):
         raise ValueError("allowed_servers does not apply to kSuite (there is no server to pick): use allowed_mail_domains")
-    if app != "ksuite" and raw.get("allowed_mail_domains"):
-        raise ValueError("allowed_mail_domains applies to kSuite only")
-    if app != "ksuite" and raw.get("send_recipient_domains"):
-        raise ValueError("send_recipient_domains applies to kSuite only")
     source_url = str(raw.get("source_url", "")).strip()
     if not source_url.startswith("https://"):
         raise ValueError("source_url (the public source code, AGPL-3.0 section 13) must be an https URL")

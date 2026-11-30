@@ -1,5 +1,4 @@
-# open-mcp-ksuite — one process, one public host. Nothing here is secret.
-# kSuite has no server step: people paste an Infomaniak API token.
+# Nothing here is secret. People paste their own Infomaniak token on the sign-in page.
 public_url = "https://ksuite.example.org"
 app = "ksuite"
 state_dir = "/data"
@@ -9,5 +8,5 @@ other_assistants = true
 denied_hosts = []
 # Who may connect (mailbox domain). Empty = anyone.
 # allowed_mail_domains = ["example.com"]
-# Who mail/invites may go to. Empty = drafts only, nobody invited.
+# Who mail and invitations may go to. Empty = nothing is sent: drafts only, nobody invited.
 # send_recipient_domains = ["example.com"]

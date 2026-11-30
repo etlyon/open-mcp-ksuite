@@ -1,4 +1,4 @@
-"""Security fixes that are the same in every connector (SECFIX13).
+"""Security rules of the sign-in, the policy and the network guard.
 
 No network. No credential file.
 """
@@ -53,7 +53,7 @@ class Ctx:
 
 
 class Tool:
-    name = "odoo_delete_records"
+    name = "ksuite_calendar_delete_event"
 
 
 class SharedSecurity(unittest.IsolatedAsyncioTestCase):
@@ -151,16 +151,14 @@ class SharedSecurity(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(limiter.take("one"), 0)
         self.assertEqual(limiter.take("two"), 0.0)
 
-    def test_version_detail_is_a_short_number(self):
-        text = error_text("too_old", "en", "odoo", "19.0-20251222 <script>alert(1)</script>")
-        self.assertIn("19.0", text)
+    def test_error_detail_is_never_shown_raw(self):
+        text = error_text("missing_scope", "en", "ksuite", "calendar,<script>alert(1)</script>")
+        self.assertIn("workspace:calendar", text)
         self.assertNotIn("script", text)
-        self.assertNotIn("20251222", text)
-        hub = error_text("nc_too_old", "en", "nextcloud", "not a version")
-        self.assertNotIn("not a version", hub)
+        self.assertNotIn("bogus", error_text("token_refused", "en", "ksuite", "bogus"))
 
     async def test_ask_does_not_issue_a_token(self):
-        middleware = policy.AccountToolPolicy(app="odoo", connect_tool="odoo_connect")
+        middleware = policy.AccountToolPolicy(app="ksuite", connect_tool="ksuite_connect")
         with self.assertRaises(ToolError) as missing:
             await middleware._ask(None, None, Ctx(), Tool(), "acct", "fp", None, {})
         self.assertIn("nothing ran", str(missing.exception))

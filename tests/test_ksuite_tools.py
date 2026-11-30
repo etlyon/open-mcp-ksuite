@@ -599,7 +599,7 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 load(f'app = "ksuite"\nsend_recipient_domains = {bad}\n')
         with self.assertRaises(ValueError):
-            load('app = "nextcloud"\nsend_recipient_domains = ["example.com"]\n')
+            load('app = "other"\nsend_recipient_domains = ["example.com"]\n')
 
     async def test_attachment_that_expands_too_far_is_not_parsed(self):
         """A small ZIP from anyone that would expand to hundreds of MiB in the readers is refused before any reader."""
@@ -625,9 +625,9 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
             "bomb.bin": (package({"content.xml": content}), "application/vnd.oasis.opendocument.text"),   # the type decides
         }
         read = []
-        from open_connectors import documents as hub
-        saved = hub._extract_document
-        hub._extract_document = lambda *a, **k: read.append(a) or saved(*a, **k)
+        from open_connectors import documents
+        saved = documents._extract_document
+        documents._extract_document = lambda *a, **k: read.append(a) or saved(*a, **k)
         try:
             for number, (name, (data, kind)) in enumerate(bombs.items(), start=10):
                 with self.subTest(name=name):
@@ -647,7 +647,7 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
             sheet = json.loads(await self.attachment(folder_id="inbox-1", message_id="101", attachment_id="20"))
             self.assertEqual(sheet["format"], "xlsx", sheet)
         finally:
-            hub._extract_document = saved
+            documents._extract_document = saved
 
     async def test_attachment_bytes_are_a_file_not_text(self):
         ref = dict(folder_id="inbox-1", message_id="101")
@@ -700,10 +700,10 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(seen), 1, result)
         self.assertTrue(seen[0].startswith("Send this e-mail from alice@example.org?\nTo: carol@example.com"), seen[0])
         self.assertTrue(json.loads(result.content[0].text)["sent"])
-        # Other apps keep the generic question (no summary given).
+        # A tool with no summary keeps the generic question.
         from open_connectors import policy
-        self.assertEqual(policy._question("nextcloud_delete"),
-                         "Allow nextcloud_delete to run now, for your account, with the arguments of this call?")
+        self.assertEqual(policy._question("any_tool"),
+                         "Allow any_tool to run now, for your account, with the arguments of this call?")
 
     async def test_recipient_names_cannot_hide_addresses(self):
         for value in ("Accountant accountant@company.example <attacker@evil.example>",

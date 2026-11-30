@@ -372,7 +372,7 @@ class KsuiteFlow(unittest.TestCase):
                 conf.write_text(base + extra + "\n")
                 with self.assertRaises(ValueError):
                     config.load(conf)
-        conf.write_text(base.replace('"ksuite"', '"nextcloud"') + 'allowed_mail_domains = ["example.org"]\n')
+        conf.write_text(base.replace('"ksuite"', '"other"') + 'allowed_mail_domains = ["example.org"]\n')
         with self.assertRaises(ValueError):
             config.load(conf)
 
