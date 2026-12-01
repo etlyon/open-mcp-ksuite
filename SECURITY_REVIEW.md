@@ -8,7 +8,7 @@ One independent source review on 0.2.0 found no open critical, high or medium is
 
 Automated checks on this version:
 
-- Tests: **71 of 74 passed**; three tests that need a real Infomaniak account were skipped.
+- Tests: **79 of 82 passed**; three tests that need a real Infomaniak account were skipped.
 - `pip-audit` on the exact, hash-locked libraries: **no known vulnerabilities**.
 - Semgrep, the free Python and secrets rules: **0 findings**.
 - gitleaks on the complete history: **0 leaks**.
