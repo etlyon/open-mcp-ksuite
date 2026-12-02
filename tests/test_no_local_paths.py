@@ -23,7 +23,7 @@ class NoLocalPaths(unittest.TestCase):
             MessageInput(to=["a@example.com"], attachments=["/etc/hosts"])
 
     def test_source_has_no_file_reads_from_input(self):
-        allowed = set()
+        allowed = {("tools.py", "archive.open(info)")}  # an in-memory ZipFile part, never a caller path
         pattern = re.compile(r"\bopen\(|\.read_bytes\(|\.read_text\(|readFileSync|os\.open\(|Path\(")
         root = Path(__file__).resolve().parent.parent / "src" / "open_connectors" / "apps"
         scanned = {str(path.relative_to(root)) for path in root.rglob("*.py")}
