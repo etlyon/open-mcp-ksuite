@@ -67,9 +67,11 @@ Do not:
 ### By hand
 
 ```sh
-git clone https://github.com/etlyon/open-mcp-ksuite && cd open-mcp-ksuite
-cp config.example.toml connector.toml     # set public_url, for example "https://ksuite.example.org"
-printf 'DOMAIN=ksuite.example.org\nCOMPOSE_PROFILES=caddy\n' > .env
+sudo git clone https://github.com/etlyon/open-mcp-ksuite /opt/open-mcp-ksuite
+cd /opt/open-mcp-ksuite
+sudo cp config.example.toml connector.toml
+sudoedit connector.toml                    # set public_url, for example "https://ksuite.example.org"
+printf 'DOMAIN=ksuite.example.org\nCOMPOSE_PROFILES=caddy\n' | sudo tee .env >/dev/null
 sudo ./update.sh                          # the latest stable release, started and checked
 sudo ./update.sh --weekly                 # a weekly check for a newer one
 curl https://ksuite.example.org/healthz
