@@ -855,15 +855,30 @@ def reader_for(name: str, kind: str) -> str | None:
     return None
 
 
-def _count_elements(archive: zipfile.ZipFile, info: zipfile.ZipInfo, budget: int) -> int:
-    """XML elements in one part (its bytes are at most the 24 MiB checked before); stops past ``budget``.
-    A part that is not XML counts what was seen before the parser gave up (usually 0)."""
+def _payload_span(data: bytes, info: zipfile.ZipInfo) -> tuple[int, int]:
+    """The compressed payload named by one central-directory entry."""
+    offset = info.header_offset
+    if offset < 0 or offset + 30 > len(data) or data[offset:offset + 4] != b"PK\x03\x04":
+        raise _TooBig()
+    name_length = int.from_bytes(data[offset + 26:offset + 28], "little")
+    extra_length = int.from_bytes(data[offset + 28:offset + 30], "little")
+    start = offset + 30 + name_length + extra_length
+    end = start + info.compress_size
+    if start > len(data) or end > len(data):
+        raise _TooBig()
+    return start, end
+
+
+def _count_elements(archive: zipfile.ZipFile, info: zipfile.ZipInfo,
+                    element_budget: int, byte_budget: int) -> tuple[int, int]:
+    """Stream one part, counting its real bytes and XML elements without holding its expansion."""
     count = 0
+    used = 0
 
     def start(*_args: Any) -> None:
         nonlocal count
         count += 1
-        if count > budget:
+        if count > element_budget:
             raise _TooBig()
 
     def no_document_type(*_args: Any) -> None:
@@ -873,14 +888,26 @@ def _count_elements(archive: zipfile.ZipFile, info: zipfile.ZipInfo, budget: int
     parser.StartElementHandler = start
     parser.StartDoctypeDeclHandler = no_document_type
     parser.EntityDeclHandler = no_document_type
-    data = memoryview(archive.read(info))
-    try:
-        for offset in range(0, len(data), 64 * 1024):
-            parser.Parse(bytes(data[offset:offset + 64 * 1024]), False)
-        parser.Parse(b"", True)
-    except expat.ExpatError:
-        pass                                             # not XML (an image…), or broken: its reader decides
-    return count
+    parsing = True
+    with archive.open(info) as part:
+        while True:
+            chunk = part.read(min(64 * 1024, byte_budget - used + 1))
+            if not chunk:
+                break
+            used += len(chunk)
+            if used > byte_budget:
+                raise _TooBig()
+            if parsing:
+                try:
+                    parser.Parse(chunk, False)
+                except expat.ExpatError:
+                    parsing = False                      # still consume and count a binary or broken part
+    if parsing:
+        try:
+            parser.Parse(b"", True)
+        except expat.ExpatError:
+            pass                                         # its document reader decides whether broken XML is usable
+    return count, used
 
 
 def check_package(data: bytes, reader: str) -> None:
@@ -895,15 +922,30 @@ def check_package(data: bytes, reader: str) -> None:
         parts = archive.infolist()
         if len(parts) > MAX_PACKAGE_PARTS or sum(p.file_size for p in parts) > MAX_PACKAGE_EXPANDED:
             raise _TooBig()
-        budget = MAX_PACKAGE_ELEMENTS
+        names: set[str] = set()
+        spans = []
+        for info in parts:
+            if info.filename in names or info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED} or info.flag_bits & 1:
+                raise _TooBig()
+            names.add(info.filename)
+            span = _payload_span(data, info)
+            if span[0] < span[1]:
+                spans.append(span)
+        spans.sort()
+        if any(start < previous_end for (_, previous_end), (start, _) in zip(spans, spans[1:])):
+            raise _TooBig()
+        element_budget = MAX_PACKAGE_ELEMENTS
+        byte_budget = MAX_PACKAGE_EXPANDED
         for info in parts:
             if reader == "xlsx" and info.filename.startswith("xl/worksheets/"):
                 continue                                 # read row by row, never held whole
             try:
-                budget -= _count_elements(archive, info, budget)
+                elements, used = _count_elements(archive, info, element_budget, byte_budget)
             except (zipfile.BadZipFile, NotImplementedError, RuntimeError, OSError, EOFError, ValueError):
                 continue                                 # unreadable part: its reader decides
-            if budget < 0:
+            element_budget -= elements
+            byte_budget -= used
+            if element_budget < 0 or byte_budget < 0:
                 raise _TooBig()
 
 
