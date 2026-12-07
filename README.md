@@ -79,6 +79,16 @@ curl https://ksuite.example.org/healthz
 
 The last line answers `{"status":"ok","app":"ksuite"}`. Every setting, your own Nginx or Caddy, building from source and how updates work: [docs/run-your-own.md](docs/run-your-own.md).
 
+### With APT
+
+Debian and Ubuntu can install it from this repository. One command adds the repository. A later system update brings a newer release.
+
+```sh
+curl -fsSL https://etlyon.github.io/open-mcp-ksuite/open-connectors.asc | sudo tee /usr/share/keyrings/open-connectors.asc >/dev/null && printf '%s\n' 'deb [signed-by=/usr/share/keyrings/open-connectors.asc] https://etlyon.github.io/open-mcp-ksuite stable main' | sudo tee /etc/apt/sources.list.d/open-mcp-ksuite.list >/dev/null
+sudo apt-get update
+sudo apt-get install open-mcp-ksuite
+```
+
 ## Use it
 
 1. In your assistant, add a connector with this address: `https://ksuite.example.org/mcp` (your own name). Where to click in Claude, ChatGPT and Le Chat: [docs/assistants.md](docs/assistants.md).
