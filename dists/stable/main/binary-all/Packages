@@ -1,0 +1,11 @@
+Package: open-mcp-ksuite
+Version: 0.2.2
+Architecture: all
+Maintainer: Open Connectors <packages@example.invalid>
+Depends: python3 (>= 3.12), python3-venv
+Filename: pool/main/open-mcp-ksuite_0.2.2_all.deb
+Size: 129168
+SHA256: 6d3438a21e5ed18c810b3aaafbad5c78e7b93e40fad4a82c9db8ff9329b92a6c
+MD5sum: f0a52c07b414e76cda257319bd536f78
+Description: Connect an AI assistant to your own kSuite mail and calendar.
+
