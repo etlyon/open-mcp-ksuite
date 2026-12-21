@@ -360,6 +360,40 @@ class KsuiteFlow(unittest.TestCase):
         self.adapter.ALLOWED_MAIL_DOMAINS = frozenset({"example.net"})
         self.assertEqual(self.mcp(tok, "tools/list").status_code, 401)
 
+    def test_global_mail_domain_list_applies_only_without_the_callback_opt_in(self):
+        from open_connectors import config
+        callback = "https://assistant.example.org/oauth/return"
+        conf = Path(self.tmp.name) / "assistant-mail-policy.toml"
+        conf.write_text(f'public_url = "{PUBLIC}"\nsource_url = "https://code.example.org/connectors"\n'
+                        'allowed_mail_domains = ["example.net"]\n'
+                        f'[[assistant]]\nname = "Example assistant"\nredirect_uris = ["{callback}"]\n'
+                        'allow_unlisted_targets = true\n')
+        original = self.application.auth.s
+        self.addCleanup(setattr, self.application.auth, "s", original)
+        self.application.auth.s = config.load(conf)
+        self.adapter.ALLOWED_MAIL_DOMAINS = frozenset({"example.net"})
+
+        for redirect in (CLAUDE_CB, callback + "-other"):
+            with self.subTest(unmarked_callback=redirect):
+                _, path, page = self.token_step(self.register(redirect), redirect)
+                refused = self.client.post(path + "/key", data={"csrf": csrf_of(page), "key": ALICE})
+                self.assertEqual(refused.status_code, 400)
+                self.assertIn("only with the mail domains", plain(refused.text))
+
+        client_id = self.register(callback, "Example assistant")
+        verifier, path, page = self.token_step(client_id, callback)
+        connected = self.client.post(path + "/key", data={"csrf": csrf_of(page), "key": ALICE})
+        self.assertEqual(connected.status_code, 200, plain(connected.text))
+        code = parse_qs(urlsplit(back_link(connected.text)).query)["code"][0]
+        tokens = self.client.post("/token", data={"grant_type": "authorization_code", "code": code,
+                                                 "redirect_uri": callback, "code_verifier": verifier,
+                                                 "client_id": client_id})
+        self.assertEqual(tokens.status_code, 200)
+        access = tokens.json()["access_token"]
+        self.assertEqual(self.mcp(access, "tools/list").status_code, 200)
+        self.application.auth.s = original
+        self.assertEqual(self.mcp(access, "tools/list").status_code, 401)
+
     def test_settings(self):
         from open_connectors import config
         base = f'public_url = "{PUBLIC}"\napp = "ksuite"\nsource_url = "https://code.example.org/x"\n'

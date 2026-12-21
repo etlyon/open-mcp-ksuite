@@ -155,7 +155,8 @@ async def _probe(url: str, params: dict[str, str] | None, token: str, denied_hos
 
 
 async def identify(server_url: str, key: str, _extra: str = "", *,
-                   denied_hosts: frozenset[str] = frozenset()) -> KsuiteIdentity:
+                   denied_hosts: frozenset[str] = frozenset(),
+                   allow_unlisted_account: bool = False) -> KsuiteIdentity:
     """Whose token is this, and does it open the profile, Mail and Calendar? Raises :class:`KsuiteCheckError`."""
     if server_url != SERVER_URL:
         raise KsuiteCheckError("bad_request")
@@ -188,9 +189,8 @@ async def identify(server_url: str, key: str, _extra: str = "", *,
         email = ""
         name = ""
     mailbox = pick_mailbox(found["mail"], email) if "mail" in found else None
-    if mailbox is not None and not domain_allowed(mailbox.email):
-        raise KsuiteCheckError("account_not_listed")
-    if mailbox is None and email and not domain_allowed(email):
+    account_email = mailbox.email if mailbox is not None else email
+    if not allow_unlisted_account and account_email and not domain_allowed(account_email):
         raise KsuiteCheckError("account_not_listed")
     if mailbox is not None:
         email = email or mailbox.email
@@ -199,11 +199,11 @@ async def identify(server_url: str, key: str, _extra: str = "", *,
                           mailbox=mailbox, opened=opened)
 
 
-def connection_allowed(connection: Any) -> bool:
+def connection_allowed(connection: Any, *, allow_unlisted_account: bool = False) -> bool:
     """False when this connection's mailbox domain is no longer on the operator's list (checked on every call)."""
     secret = connection.secret or {}
     email = secret.get("mailbox_email") or secret.get("email")
-    if not ALLOWED_MAIL_DOMAINS:
+    if allow_unlisted_account or not ALLOWED_MAIL_DOMAINS:
         return True
     return domain_allowed(email)
 

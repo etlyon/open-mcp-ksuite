@@ -21,6 +21,8 @@ Your AI assistant reads your kSuite mail and calendar, writes drafts and keeps y
 
 You need a server on the internet with port 443 open, and a domain name that points to it.
 
+Set `allow_unlisted_targets = true` on a `[[assistant]]` entry with its exact HTTPS `redirect_uris` to exempt those callbacks from the mailbox-domain allowlist. The `send_recipient_domains` policy still applies.
+
 ### With your AI agent
 
 Give this text to the coding agent on your server (Claude Code, Codex or any other). It installs the latest stable release, with https, and keeps it up to date.

@@ -741,7 +741,10 @@ class AuthServer:
         extra_field = getattr(self.app, "EXTRA_FIELD", "database")
         database = str(form.get(extra_field, ""))[:255 if extra_field == "user" else 120]
         try:
-            identity = await self.app.identify(flow["server_url"], key, database, denied_hosts=self._denied)
+            identity = await self.app.identify(
+                flow["server_url"], key, database, denied_hosts=self._denied,
+                allow_unlisted_account=self.s.callback_allows_unlisted_targets(flow["redirect_uri"]),
+            )
         except self.app.CheckError as exc:
             if extra_field == "user":
                 flow["user"] = database
@@ -1055,7 +1058,9 @@ class ResourceGate:
             if not self.auth.s.server_allowed(host):
                 connection = None
         allowed = getattr(self.auth.app, "connection_allowed", None)
-        if connection is not None and allowed is not None and not allowed(connection):
+        if connection is not None and allowed is not None and not allowed(
+            connection, allow_unlisted_account=self.auth.s.callback_allows_unlisted_targets(connection.return_uri),
+        ):
             connection = None                    # e.g. the account was taken off the operator's list
         if connection is None:
             challenge = f'Bearer resource_metadata="{prm}"'
