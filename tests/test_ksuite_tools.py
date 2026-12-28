@@ -164,12 +164,20 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
                 self.assertIsInstance(result, dict)
                 self.assertEqual(result["folder_id"], "inbox-1")
 
-        for arguments in ({"folder": "fixture"}, {"limit": 51}, {"unseen": True, "flagged": True}):
+        filters = {"unseen": True, "flagged": True}
+        for arguments, reason in (
+            ({"folder": "fixture"}, "Send only the declared fields"),
+            ({"params": {"folder": "fixture"}}, "Send only the declared fields"),
+            ({"limit": 51}, "limit: Input should be less than or equal to 50"),
+            ({"params": {"limit": 51}}, "limit: Input should be less than or equal to 50"),
+            (filters, "choose unseen or flagged, not both"),
+            ({"params": filters}, "choose unseen or flagged, not both"),
+        ):
             with self.subTest(arguments=arguments):
                 before = len(FAKE.requests)
                 result = await self.call("ksuite_mail_list", arguments)
-                self.assertIn("Send ", result)
-                self.assertIn("folder_id", result)
+                self.assertIn(reason, result)
+                self.assertNotIn("51", result)
                 self.assertNotIn("fixture", result)
                 self.assertEqual(len(FAKE.requests), before)
 
