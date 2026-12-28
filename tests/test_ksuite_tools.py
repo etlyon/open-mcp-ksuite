@@ -157,6 +157,22 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             tools.FolderListInput(unseen=True, flagged=True)
 
+    async def test_app_takes_its_arguments_with_or_without_the_box(self):
+        for arguments in ({}, {"folder_id": "inbox-1"}, {"params": {"folder_id": "inbox-1"}}):
+            with self.subTest(arguments=arguments):
+                result = await self.call("ksuite_mail_list", arguments)
+                self.assertIsInstance(result, dict)
+                self.assertEqual(result["folder_id"], "inbox-1")
+
+        for arguments in ({"folder": "fixture"}, {"limit": 51}, {"unseen": True, "flagged": True}):
+            with self.subTest(arguments=arguments):
+                before = len(FAKE.requests)
+                result = await self.call("ksuite_mail_list", arguments)
+                self.assertIn("Send ", result)
+                self.assertIn("folder_id", result)
+                self.assertNotIn("fixture", result)
+                self.assertEqual(len(FAKE.requests), before)
+
     async def attachment(self, **ref) -> str:
         """The first (text) block of ksuite_mail_attachment's answer."""
         result = await tools.ksuite_mail_attachment(tools.AttachmentRef(**ref))
