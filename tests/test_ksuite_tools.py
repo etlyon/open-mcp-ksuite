@@ -254,6 +254,18 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
         self.assertIn("validation error", str(result).lower())
         self.assertEqual(FAKE.requests, [])
 
+    async def test_expected_sender_cannot_select_or_send_from_a_different_mailbox(self):
+        same = {**self.message(), "expected_sender": "ALICE@example.org"}
+        different = {**self.message(), "expected_sender": "bob@example.org"}
+        refused = await self.confirmed("ksuite_mail_send", different)
+        self.assertIn("The connected sender changed", refused)
+        self.assertEqual((FAKE.requests, FAKE.sent), ([], []))
+        await self.question("ksuite_mail_send", same)
+        self.assertEqual(FAKE.requests, [])
+        sent = await self.confirmed("ksuite_mail_send", same)
+        self.assertTrue(sent["sent"])
+        self.assertEqual([msg["from"]["email"] for msg in FAKE.sent], ["alice@example.org"])
+
     async def test_send_only_from_own_mailbox(self):
         for extra in ({"from_email": "boss@example.org"}, {"mailbox_uuid": TEAM_BOX}, {"from": "team@example.org"}):
             for tool in ("ksuite_mail_send", "ksuite_mail_create_draft"):
@@ -604,6 +616,28 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
         deleted = await self.confirmed("ksuite_calendar_delete_event", {"params": {"event_id": "501"}})
         self.assertTrue(deleted["deleted"], deleted)                               # without telling anyone: allowed
 
+    async def test_everyone_still_needs_confirmation_for_mail_and_calendar(self):
+        tools.RECIPIENT_DOMAINS = frozenset({"*"})
+        mail = self.message(to=["outside@example.net"], bcc=["another@example.org"])
+        invite = {"params": {"event_id": "501", "attendees": ["outside@example.net"]}}
+        cancel = {"params": {"event_id": "501", "notify_attendees": True}}
+        await self.question("ksuite_mail_send", mail)
+        await self.question("ksuite_calendar_invite", invite)
+        await self.question("ksuite_calendar_delete_event", cancel)
+        self.assertEqual((FAKE.sent, FAKE.notified, FAKE.deleted_events), ([], [], []))
+
+        sent = await self.confirmed("ksuite_mail_send", mail)
+        invited = await self.confirmed("ksuite_calendar_invite", invite)
+        cancelled = await self.confirmed("ksuite_calendar_delete_event", cancel)
+        self.assertTrue(sent["sent"])
+        self.assertEqual(invited["invited"], ["outside@example.net"])
+        self.assertTrue(cancelled["deleted"])
+        self.assertEqual((len(FAKE.sent), FAKE.deleted_events), (1, [501]))
+
+    def test_everyone_still_refuses_a_malformed_calendar_address(self):
+        tools.RECIPIENT_DOMAINS = frozenset({"*"})
+        self.assertIsNotNone(tools.recipient_refusal(["not an address"], "sends invitations", "Nothing was done."))
+
     def test_recipient_domains_setting(self):
         from open_connectors import config
 
@@ -616,6 +650,8 @@ class KsuiteTools(unittest.IsolatedAsyncioTestCase):
                 os.unlink(handle.name)
 
         self.assertEqual(load('app = "ksuite"\n').send_recipient_domains, frozenset())
+        self.assertEqual(load('send_recipient_domains = "*"\n').send_recipient_domains, frozenset({"*"}))
+        self.assertEqual(load('send_recipient_domains = []\n').send_recipient_domains, frozenset())
         self.assertEqual(load('app = "ksuite"\nsend_recipient_domains = ["Example.COM", "bücher.example"]\n').send_recipient_domains,
                          frozenset({"example.com", "xn--bcher-kva.example"}))
         for bad in ('["*"]', '["*.example.com"]', '["a@example.com"]', '["example"]', '"example.com"',

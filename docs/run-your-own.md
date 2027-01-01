@@ -6,12 +6,14 @@ The short way is in the [README](../README.md). This page is the reference.
 
 Copy `config.example.toml` to `connector.toml` and set your own values. Nothing in this file is secret.
 
+**Where may mail go?** Choose Draft or Everyone when you install the connector. Draft is the default if you skip the question. You can list exact domains as exceptions in Draft. The same choice covers invitations and cancellations. The assistant still confirms these actions.
+
 | Setting | What it is |
 |---|---|
 | `public_url` | Your public https address, for example `https://ksuite.example.org` (no path) |
 | `source_url` | Where people find the source of the code you run. If you changed it, your own copy (AGPL, section 13) |
 | `state_dir` | Where the connector keeps its database. Leave `/data` |
-| `send_recipient_domains` | The mail domains mail and invitations may go to (exact, at most 20). **Empty: nothing is sent, mail stays a draft, nobody is invited** |
+| `send_recipient_domains` | `[]` keeps mail as drafts and sends no invitations or cancellations. A list allows up to 20 exact domains. `"*"` allows every valid recipient address. |
 | `allowed_mail_domains` | Who may connect, by the domain of their mailbox. Empty: anyone |
 | `other_assistants` | `false`: only the assistants the connector knows. `true`: any other one, after the person's explicit Allow |
 | `denied_hosts` | Hosts the connector must never call |

@@ -46,7 +46,7 @@ class Settings:
     denied_hosts: frozenset[str] = field(default_factory=frozenset)
     allowed_servers: frozenset[str] = field(default_factory=frozenset)   # empty = any public server
     allowed_mail_domains: frozenset[str] = field(default_factory=frozenset)   # empty = any mailbox
-    send_recipient_domains: frozenset[str] = field(default_factory=frozenset)  # empty = no mail leaves
+    send_recipient_domains: frozenset[str] = field(default_factory=frozenset)  # empty = draft only, "*" = all recipient domains
 
     def callback_allows_unlisted_targets(self, return_uri: str) -> bool:
         return any(assistant.allow_unlisted_targets and return_uri in assistant.redirect_uris
@@ -113,9 +113,11 @@ def _mail_domain(value: str, setting: str = "allowed_mail_domains") -> str:
 
 
 def _recipient_domains(values: object) -> frozenset[str]:
-    """The setting send_recipient_domains: at most 20 exact mail domains (no wildcard, no subdomain match)."""
+    """A list of up to 20 exact mail domains, or "*" for Everyone."""
+    if values == "*":
+        return frozenset({"*"})
     if not isinstance(values, list):
-        raise ValueError("send_recipient_domains must be a list of mail domains")
+        raise ValueError('send_recipient_domains must be "*" or a list of mail domains')
     domains = frozenset(_mail_domain(str(d), "send_recipient_domains") for d in values)
     if len(domains) > MAX_RECIPIENT_DOMAINS:
         raise ValueError(f"send_recipient_domains: at most {MAX_RECIPIENT_DOMAINS} domains")

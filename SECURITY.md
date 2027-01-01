@@ -11,7 +11,7 @@ Please report security problems **privately** to **contact@etlyon.com**, not in 
 - **Sign-in.** OAuth 2.1 with PKCE (S256), exact redirect addresses, each sign-in bound to one connector address, `iss` on every authorization response, one-time codes, rotating refresh tokens with reuse detection, revocation = disconnect. An assistant the connector does not know shows its return address and must be explicitly allowed; the operator can refuse such assistants entirely.
 - **Pages.** No script; strict Content-Security-Policy; no framing; a CSRF token, a browser-bound cookie and a same-site check on every form.
 - **Only your own mailbox.** It is chosen when you connect (the one with your account's address, else the only one, else the one marked primary). No tool takes a mailbox, so another one is never reached.
-- **Sending is closed by default.** Mail, invitations and cancellations go only to the mail domains the operator lists, checked on the final content just before Infomaniak is asked. With no list, nothing is sent and nobody is invited.
+- **Sending is closed by default.** The installer can permit specific recipient domains or Everyone. Mail, invitations and cancellations follow that choice. Sending, inviting and deleting an event still require the assistant’s confirmation.
 - **Your yes.** Sending, inviting and deleting an event run only after your own answer in the assistant's confirmation form. An assistant that cannot ask you cannot run them.
 - **Attachments travel only as bytes.** No tool reads a file from the connector's machine (a test scans the source to keep it so). Documents are read in a short-lived process with limits on size, memory and time.
 

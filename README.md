@@ -6,7 +6,7 @@ Your AI assistant reads your kSuite mail and calendar, writes drafts and keeps y
 
 **Good to know first**
 
-- **Nothing is sent by default.** Mail stays a draft in your kSuite, and nobody is invited. Mail and invitations leave only if whoever runs the connector lists the mail domains they may go to (`send_recipient_domains`).
+- **Nothing is sent by default.** Mail stays a draft in your kSuite, and nobody is invited. The installer can make exceptions for exact domains or choose Everyone. Every send, invitation and event deletion still needs confirmation.
 - **It asks you first.** Where sending is on, sending a mail, inviting people and deleting an event always wait for your yes, and the question shows what goes out and to whom. Moving mail asks too.
 - **Only your own mailbox.** You connect with a token you make in Infomaniak and can delete there at any time.
 
@@ -32,8 +32,9 @@ Install the open-mcp-ksuite connector on this server and keep it up to date.
 
 Ask me only this:
 1. Which domain name points to this server? (for example ksuite.example.org)
-2. May mail and invitations be sent, and to which mail domains? If I do not
-   say, nothing is sent and mail stays a draft.
+2. Where may mail go? Choose Draft (optionally name exact domains that
+   may receive mail) or Everyone. If I skip this, use Draft with no exceptions.
+   Invitations and cancellations follow the same setting.
 
 Then do this, as root, and stop and tell me if a step fails:
 - Check that Docker with its Compose plugin, git, curl and ssh-keygen are
@@ -42,7 +43,8 @@ Then do this, as root, and stop and tell me if a step fails:
 - Clone https://github.com/etlyon/open-mcp-ksuite into /opt/open-mcp-ksuite and
   work in that folder.
 - Copy config.example.toml to connector.toml, readable by everyone. Set
-  public_url to https://<my domain>. If I gave mail domains, add
+  public_url to https://<my domain>. For Everyone, set send_recipient_domains
+  to "*". For Draft, leave [] unless I listed exact domains, then use
   send_recipient_domains = ["..."].
 - If nothing listens on port 443, write a file .env with these two lines:
   DOMAIN=<my domain>
@@ -72,12 +74,14 @@ Do not:
 sudo git clone https://github.com/etlyon/open-mcp-ksuite /opt/open-mcp-ksuite
 cd /opt/open-mcp-ksuite
 sudo cp config.example.toml connector.toml
-sudoedit connector.toml                    # set public_url, for example "https://ksuite.example.org"
+sudoedit connector.toml                    # set public_url and choose Draft or Everyone as described below
 printf 'DOMAIN=ksuite.example.org\nCOMPOSE_PROFILES=caddy\n' | sudo tee .env >/dev/null
 sudo ./update.sh                          # the latest stable release, started and checked
 sudo ./update.sh --weekly                 # a weekly check for a newer one
 curl https://ksuite.example.org/healthz
 ```
+
+**Where may mail go?** Leave `send_recipient_domains = []` for Draft, list exact domains for Draft with exceptions, or set `send_recipient_domains = "*"` for Everyone. If you skip this, Draft is already set. Invitations and cancellations follow the same choice.
 
 The last line answers `{"status":"ok","app":"ksuite"}`. Every setting, your own Nginx or Caddy, building from source and how updates work: [docs/run-your-own.md](docs/run-your-own.md).
 
@@ -108,7 +112,7 @@ ETLYON can set it up for you: write to contact@etlyon.com.
 - Your token is stored encrypted; only your assistant's live sign-in can open it. A copy of the disk or of a backup opens nothing. No chat content is kept.
 - The connector talks to two Infomaniak addresses only: `api.infomaniak.com` and `mail.infomaniak.com`. Mail uses the interface of Infomaniak's own mail connector, which Infomaniak does not document publicly.
 - Each release is signed, and an update takes only a release signed with this key: `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlpK+k6DYFEwD2PgGZlohvGNNxM9wvs88nk+Me1ANJN`.
-- Version **0.2.3** adds an optional account or server policy for an exact assistant callback. [SECURITY_REVIEW.md](SECURITY_REVIEW.md) records the review scope.
+- Version **0.3.0** adds the Draft or Everyone choice at setup. The connector keeps its confirmation for each send. [SECURITY_REVIEW.md](SECURITY_REVIEW.md) records the review scope.
 
 ## Licence
 

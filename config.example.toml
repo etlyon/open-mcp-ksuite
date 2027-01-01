@@ -8,5 +8,9 @@ other_assistants = true
 denied_hosts = []
 # Who may connect (mailbox domain). Empty = anyone.
 # allowed_mail_domains = ["example.com"]
-# Who mail and invitations may go to. Empty = nothing is sent: drafts only, nobody invited.
-# send_recipient_domains = ["example.com"]
+# Where may mail go? This also applies to invitations and cancellations.
+# Draft (default if skipped): use [] or list up to 20 exact domains as exceptions.
+# Everyone: use "*" to permit every valid address. The assistant still confirms.
+send_recipient_domains = []
+# Draft with an exception: send_recipient_domains = ["example.com"]
+# Everyone: send_recipient_domains = "*"

@@ -12,7 +12,7 @@ The endpoints and what each one means come from Infomaniak's own MCP servers for
   a path argument, and nothing reads a file from the connector's own machine;
 - recipients are exact addresses, one per item; a line break or a control character refuses the
   whole call before anything is sent, and a display name may not hold an address or a list;
-- mail leaves only for the mail domains the operator lists (``send_recipient_domains``, exact match),
+- mail leaves only for recipients permitted by the operator (``send_recipient_domains``),
   checked on the final content just before Infomaniak is asked to send or invite; with no list nothing
   is sent (the message stays a draft) and nobody is invited;
 - sending mail, inviting people to an event and deleting an event always ask the person first; the
@@ -62,7 +62,7 @@ LOGGER = logging.getLogger("open_connectors.apps.ksuite")
 APP = "ksuite"
 CONNECT_TOOL = "ksuite_connect"            # never registered: people connect on the sign-in pages
 DENIED_HOSTS: frozenset[str] = frozenset()   # set once at start from the settings
-# Mail leaves only for these domains (exact, IDNA); set once at start; empty = nothing is sent or invited.
+# Operator policy set at start: exact IDNA domains, "*" for Everyone, or empty for drafts only.
 RECIPIENT_DOMAINS: frozenset[str] = frozenset()
 
 # These ask the person every time, even if an operator lists them under "allow": they e-mail people
@@ -369,12 +369,15 @@ def _own_addresses(*addresses: object) -> set[str]:
 
 
 def recipient_refusal(addresses: list[str], what: str, outcome: str) -> str | None:
-    """Why Infomaniak may not e-mail ``addresses`` (every one must be on ``RECIPIENT_DOMAINS``), or None."""
+    """Check every address against the operator’s outbound policy."""
     if not addresses:
         return None
     if not RECIPIENT_DOMAINS:
         return f"this connector {what} to nobody: its operator lists no recipient domains. {outcome}"
-    outside = sorted({mail_domain(a) or "(not an address)" for a in addresses} - RECIPIENT_DOMAINS)
+    domains = {mail_domain(address) for address in addresses}
+    if "*" in RECIPIENT_DOMAINS:
+        return f"this connector found a recipient that is not an email address. {outcome}" if None in domains else None
+    outside = sorted({domain or "(not an address)" for domain in domains} - RECIPIENT_DOMAINS)
     if outside:
         return (f"this connector {what} only to the mail domains its operator lists, and "
                 f"{', '.join(outside[:5])} {'is' if len(outside) == 1 else 'are'} not among them. {outcome}")
@@ -1101,14 +1104,16 @@ def _payload_recipients(payload: dict[str, Any]) -> list[str]:
 
 
 @mcp.tool(name="ksuite_mail_send", annotations=DESTRUCTIVE_ACTION)
-async def ksuite_mail_send(params: MessageInput) -> str:
-    """Send a message from the person's own mailbox. Always asks the person first, for exactly this content.
+async def ksuite_mail_send(params: MessageInput, expected_sender: str | None = None) -> str:
+    """Send a message from the person's own mailbox. Always asks first for exactly this content.
 
-    Mail goes only to the mail domains the operator lists; otherwise nothing is sent and the message is
-    kept as a draft the person can send from Infomaniak Mail.
+    An expected sender checks the connected address before saving the draft. It cannot change the sender.
+    Mail goes only to recipients the operator permits. A blocked message stays as a draft in Infomaniak Mail.
     """
     async def run() -> str:
         try:
+            if expected_sender is not None and _mailbox()[1].casefold() != expected_sender.casefold():
+                return "Error: NotSent: The connected sender changed. Nothing was sent."
             draft, payload = await _save_draft(params)
         except Exception as exc:
             # The send itself never started: a repeat may try again (at worst it leaves one more draft).
